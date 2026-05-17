@@ -1,6 +1,34 @@
 from pydantic import BaseModel, ConfigDict
 from typing import Optional
 
+class ProductCreate(BaseModel):
+    nombre:           str
+    descripcion:      str
+    descripcion_larga: Optional[str] = None
+    categoria_id:     Optional[int]  = None
+    precio:           float
+    sku:              Optional[str]  = None
+    marca:            Optional[str]  = None
+    imagen_principal: Optional[str]  = None
+    disponible:       bool           = True
+    stock:            int            = 0
+    modo_uso:         Optional[str]  = None
+    advertencias:     Optional[str]  = None
+
+class ProductUpdate(BaseModel):
+    nombre:           Optional[str]   = None
+    descripcion:      Optional[str]   = None
+    descripcion_larga: Optional[str]  = None
+    categoria_id:     Optional[int]   = None
+    precio:           Optional[float] = None
+    sku:              Optional[str]   = None
+    marca:            Optional[str]   = None
+    imagen_principal: Optional[str]   = None
+    disponible:       Optional[bool]  = None
+    stock:            Optional[int]   = None
+    modo_uso:         Optional[str]   = None
+    advertencias:     Optional[str]   = None
+
 class CategoryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id:     int
