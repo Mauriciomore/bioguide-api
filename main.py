@@ -22,14 +22,25 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-cors_origins = os.getenv("CORS_ORIGINS", "*").split(",")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+_raw = os.getenv("CORS_ORIGINS", "").strip()
+# Con allow_origins=["*"] NO se puede usar allow_credentials=True (viola la spec CORS).
+# Si se definen orígenes explícitos se habilitan credentials; si no, se abre a todos sin credentials.
+if _raw and _raw != "*":
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in _raw.split(",")],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+else:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 app.include_router(products.router)
 app.include_router(categories.router)
