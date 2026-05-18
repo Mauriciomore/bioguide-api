@@ -1,5 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 import os
 
@@ -45,6 +46,15 @@ else:
 app.include_router(products.router)
 app.include_router(categories.router)
 app.include_router(search.router)
+
+# Garantiza que los headers CORS lleguen incluso en respuestas 500 no controladas
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Error interno: {type(exc).__name__}: {exc}"},
+        headers={"Access-Control-Allow-Origin": "*"},
+    )
 
 @app.get("/", tags=["Health"])
 def root():

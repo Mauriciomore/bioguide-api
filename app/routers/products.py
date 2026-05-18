@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from database import get_db
 from app.models.product import Product
 from app.schemas.product import ProductCard, ProductDetail, ProductCreate, ProductUpdate
@@ -33,22 +34,30 @@ def get_product(product_id: int, db: Session = Depends(get_db)):
 
 @router.post("/", response_model=ProductCard, status_code=201)
 def create_product(data: ProductCreate, db: Session = Depends(get_db)):
-    product = Product(**data.model_dump())
-    db.add(product)
-    db.commit()
-    db.refresh(product)
-    return product
+    try:
+        product = Product(**data.model_dump())
+        db.add(product)
+        db.commit()
+        db.refresh(product)
+        return product
+    except IntegrityError as e:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f"Conflicto de datos: {e.orig}")
 
 @router.put("/{product_id}", response_model=ProductCard)
 def update_product(product_id: int, data: ProductUpdate, db: Session = Depends(get_db)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
-    for field, value in data.model_dump(exclude_none=True).items():
-        setattr(product, field, value)
-    db.commit()
-    db.refresh(product)
-    return product
+    try:
+        for field, value in data.model_dump(exclude_none=True).items():
+            setattr(product, field, value)
+        db.commit()
+        db.refresh(product)
+        return product
+    except IntegrityError as e:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f"Conflicto de datos: {e.orig}")
 
 @router.delete("/{product_id}", status_code=204)
 def delete_product(product_id: int, db: Session = Depends(get_db)):

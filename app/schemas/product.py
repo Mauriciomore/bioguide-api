@@ -1,5 +1,12 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from typing import Optional
+
+# Campos opcionales de texto que deben convertirse a None si llegan vacíos.
+# Evita que "" viole el UNIQUE de sku u otros constraints de MySQL.
+_OPTIONAL_STR_FIELDS = {'sku', 'marca', 'imagen_principal', 'descripcion_larga', 'modo_uso', 'advertencias'}
+
+def _empty_to_none(v: Optional[str]) -> Optional[str]:
+    return None if isinstance(v, str) and v.strip() == '' else v
 
 class ProductCreate(BaseModel):
     nombre:           str
@@ -15,6 +22,10 @@ class ProductCreate(BaseModel):
     modo_uso:         Optional[str]  = None
     advertencias:     Optional[str]  = None
 
+    @field_validator('sku', 'marca', 'imagen_principal', 'descripcion_larga', 'modo_uso', 'advertencias', mode='before')
+    @classmethod
+    def optional_str(cls, v): return _empty_to_none(v)
+
 class ProductUpdate(BaseModel):
     nombre:           Optional[str]   = None
     descripcion:      Optional[str]   = None
@@ -28,6 +39,11 @@ class ProductUpdate(BaseModel):
     stock:            Optional[int]   = None
     modo_uso:         Optional[str]   = None
     advertencias:     Optional[str]   = None
+
+    @field_validator('sku', 'marca', 'imagen_principal', 'descripcion_larga',
+                     'modo_uso', 'advertencias', 'nombre', 'descripcion', mode='before')
+    @classmethod
+    def optional_str(cls, v): return _empty_to_none(v)
 
 class CategoryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
